@@ -241,6 +241,7 @@ footer.cp{font-size:12px;color:#9a9fae;text-align:center;padding:18px 10px}
 
 <!-- ============ 설문 ============ -->
 <section id="survey" class="hidden">
+  <div id="pvBar" class="hidden" style="background:#232634;color:#fff;padding:10px 16px;text-align:center;font-size:17px;position:sticky;top:0;z-index:25">👀 학생 화면 미리보기 중이에요. 제출되지 않아요. <button class="btn sm gold" style="margin-left:10px" onclick="endPreview()">← 선생님 화면으로</button></div>
   <div class="topbar"><div class="in">
     <b id="whoami"></b><div class="prog"><i id="progBar"></i></div><span id="progTxt" class="small muted"></span>
   </div></div>
@@ -289,6 +290,7 @@ footer.cp{font-size:12px;color:#9a9fae;text-align:center;padding:18px 10px}
   <div class="row" style="justify-content:space-between">
     <h1>🧑‍🏫 선생님 모드</h1>
     <div class="row">
+      <button class="btn sec" onclick="previewStudent()">👀 학생 화면 미리보기</button>
       <button class="btn gold" onclick="startShow()">🏆 시상식 시작</button>
       <button class="btn dark" onclick="playVideo(false)">🎬 추억 영상만 보기</button>
     </div>
@@ -361,8 +363,8 @@ function normName(s){return String(s||'').replace(/[\s.,·~!?()\[\]{}'"`]/g,'')}
    ================================================================ */
 const SURVEY=[
  {sec:'나의 1년 돌아보기',ic:'📒',items:[
-  {id:'s_sat',type:'scale',q:'1년 동안 나의 학교생활 만족도는 10점 만점에 몇 점인가요?',reason:'그렇게 생각한 이유'},
-  {id:'s_goal',type:'goal',q:'3월 추억 상자에 "올해 이것 하나만큼은 이뤄낸다!" 목표를 썼어요. 내 목표는 무엇이었고, 얼마나 이뤘나요?',help:'기억이 안 나면 "올해 이루고 싶었던 것"을 떠올려 써도 돼요.'},
+  {id:'s_sat',type:'scale',q:'1년 동안 나의 학교생활 만족도는 10점 만점에 몇 점인가요?',reason:'그렇게 생각한 이유',lock:true},
+  {id:'s_goal',type:'goal',q:'3월 추억 상자에 "올해 이것 하나만큼은 이뤄낸다!" 목표를 썼어요. 내 목표는 무엇이었고, 얼마나 이뤘나요?',help:'기억이 안 나면 "올해 이루고 싶었던 것"을 떠올려 써도 돼요.',lock:true},
   {id:'s_fun',type:'two',q:'학교 또는 학급에서 한 활동(또는 수업) 중 가장 재미있었던 것과 그 이유는?',a:'활동 이름 (예: 체육대회)',b:'재미있었던 이유'},
   {id:'s_epi',type:'text',q:'1년 동안 우리 반에서 가장 기억에 남는 재미있었던 에피소드는? (수업, 쉬는 시간, 하교 중 등)'},
   {id:'s_good',type:'text',q:CLS+'이라서 가장 좋았던 점은?'},
@@ -385,11 +387,19 @@ const SURVEY=[
   {id:'f_secret',type:'vote',q:'남에게 숨기고 싶은 비밀을 가장 잘 지켜 줄 것 같은 친구는?'},
   {id:'f_aegyo',type:'vote',q:'애인이 생기면 애인 앞에서 애교쟁이로 돌변할 것 같은 친구는?'},
   {id:'f_sib',type:'vote',q:'나에게 동생이 있다면 내 동생에게 소개시켜 주고 싶은 친구는?'},
-  {id:'f_grow',type:'vote',q:'1년 동안 가장 많이 성장한(멋지게 달라진) 친구는?',isNew:true},
-  {id:'f_angel',type:'vote',q:'우리 반 숨은 천사! 남몰래 친구를 돕거나 궂은일을 한 친구는?',isNew:true},
-  {id:'f_ramen',type:'vote',q:'라면 파티에서 라면을 가장 맛있게 먹을 것 같은 친구는?',isNew:true},
-  {id:'f_star',type:'vote',q:'10년 뒤 가장 유명해져 있을 것 같은 친구는?',isNew:true},
-  {id:'p_same',type:'vote',q:'중2에도 같은 반이 되고 싶은 친구는? (1명만)',lock:true},
+  {id:'f_grow',type:'vote',q:'1년 동안 가장 많이 성장한(멋지게 달라진) 친구는?'},
+  {id:'f_angel',type:'vote',q:'우리 반 숨은 천사! 남몰래 친구를 돕거나 궂은일을 한 친구는?'},
+  {id:'f_ramen',type:'vote',q:'라면 파티에서 라면을 가장 맛있게 먹을 것 같은 친구는?'},
+  {id:'f_star',type:'vote',q:'10년 뒤 가장 유명해져 있을 것 같은 친구는?'},
+  {id:'f_ace',type:'vote',q:'체육대회·구기대회의 숨은 에이스! 가장 활약한 친구는?'},
+  {id:'f_hard',type:'vote',q:'1인 1역과 청소를 가장 성실하게 한 친구는?'},
+  {id:'f_class',type:'vote',q:'수업 시간에 가장 열심히 발표하고 참여한 친구는?'},
+  {id:'f_react',type:'vote',q:'우리 반 리액션 장인! 반응이 가장 좋은 친구는?'},
+  {id:'f_talk',type:'vote',q:'고민이 생기면 가장 먼저 털어놓고 싶은 친구는?'},
+  {id:'f_island',type:'vote',q:'무인도에 딱 한 명만 데려갈 수 있다면 데려가고 싶은 친구는?'},
+  {id:'f_teacher',type:'vote',q:'미래에 선생님이 되어 있을 것 같은 친구는?'},
+  {id:'f_sing',type:'vote',q:'노래방에 같이 가면 가장 신날 것 같은 친구는?'},
+  {id:'p_same',type:'vote',q:'중2에도 같은 반이 되고 싶은 친구는? (1명만)',lock:true,optional:true,help:'선생님 참고용이에요. 없으면 비워 둬도 돼요. 이름을 쓰면 이유도 꼭 써 주세요.'},
   {id:'p_avoid',type:'avoid',q:'중2에 같은 반이 되지 않았으면 하는 친구가 있나요? (우리 반·다른 반 상관없음)',lock:true},
   {id:'f_msg',type:'text',q:'우리 반 친구들에게 하고 싶은 한마디',help:'시상식 때 이름 없이 화면에 나올 수 있어요.'}
  ]},
@@ -399,7 +409,7 @@ const SURVEY=[
   {id:'t_say',type:'text',q:'쌤이 가장 많이 하는 말은?'},
   {id:'t_hate',type:'text',q:'쌤이 가장 싫어하는 말이나 행동은?'},
   {id:'t_value',type:'text',q:'쌤이 가장 중요하게 생각하는 것은?'},
-  {id:'t_advice',type:'text',q:'내년에 '+(CFG.TEACHER_NAME||'담임쌤')+' 반이 될 후배들에게 조언 한마디',help:'시상식 때 이름 없이 화면에 나올 수 있어요.'},
+  {id:'t_advice',type:'text',q:'내년에 혜민쌤 반이 될 학생들에게 조언 한마디',help:'시상식 때 이름 없이 화면에 나올 수 있어요.'},
   {id:'t_letter',type:'text',q:'마지막으로 담임쌤에게 하고 싶은 말',lock:true}
  ]},
  {sec:'다음 주 라면 파티 준비',ic:'🍜',desc:'라면 파티는 아래 약속을 모두 서약해야 열려요!',items:[
@@ -425,9 +435,30 @@ const PLEDGES=[
 const ALLQ={};SURVEY.forEach(s=>s.items.forEach(q=>ALLQ[q.id]=q));
 const VOTES=SURVEY[1].items.filter(q=>q.type==='vote');
 
+/* ---------------- 욕설 검사 ---------------- */
+const BAD_WORDS=['시발','씨발','씨빨','시빨','쓰발','씌발','씨바','시바새','ㅅㅂ','ㅆㅂ','ㅅㅃ','병신','븅신','빙신','병싄','ㅂㅅ','ㅄ','개새끼','개새기','개새꺄','개새야','개색','개쌔','개세끼','새끼','쌔끼','새키','색기','ㅅㄲ','좆','존나','존내','졸맛','ㅈㄴ','지랄','ㅈㄹ','염병','엠창','느금','늬금','니애미','니엄마','니미','애미','에미','애비','닥쳐','엿먹','썅','쌍년','미친놈','미친년','미친새','미친것','또라이','돌아이','찐따','등신','장애새','개같','개빡','씹','ㅗ','fuck','fuk','shit','bitch','sibal','ssibal','tlqkf','qudtls','wlfkf','whssk'];
+const BAD_OK=['시발점','씹어','씹고','씹는','씹을','씹으'];
+function badWord(t){
+  let x=String(t||'').toLowerCase();
+  BAD_OK.forEach(w=>x=x.split(w).join(''));
+  const keep=x.replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-z\s]/g,'');          // 숫자·기호 사이에 끼워 쓴 것 잡기 (시1발, 시.발)
+  const tight=keep.replace(/\s+/g,'');
+  for(const w of BAD_WORDS){
+    if(keep.includes(w))return w;
+    if(/^[ㄱ-ㅎ]+$/.test(w)&&tight.includes(w))return w;   // 'ㅅ ㅂ'처럼 띄어 쓴 자음 욕
+  }
+  return '';
+}
+function badFields(){
+  const out=[];
+  Object.keys(S.ans).forEach(k=>{const base=k.replace(/_(why|etc|lv)$/,'').replace(/^r_snack\d$/,'r_snack').replace(/^r_sign$/,'r_pledge');const q=ALLQ[base];if(q&&q.when&&!q.when(S.ans))return;if(badWord(S.ans[k]))out.push(base)});
+  return [...new Set(out)];
+}
+
 /* ---------------- 학생 ---------------- */
-const S={id:null,name:null,classmates:[],ans:{}};
+const S={id:null,name:null,classmates:[],ans:{},preview:false};
 function goStudent(){
+  S.preview=false;$('pvBar').classList.add('hidden');
   const me=LS.get('mb_student',null);
   if(me){$('sid').value=me.id;$('sname').value=me.name;studentLogin(true);}
   show('sLogin');
@@ -451,7 +482,7 @@ async function studentLogin(auto){
 }
 function reopenSurvey(){openSurvey()}
 function openSurvey(){$('whoami').textContent=S.id+' '+S.name;renderSurvey();show('survey')}
-function saveDraft(){LS.set('mb_draft_'+S.id,S.ans);updateProg()}
+function saveDraft(){if(!S.preview)LS.set('mb_draft_'+S.id,S.ans);updateProg()}
 
 function renderSurvey(){
   let h='<datalist id="classmates">'+S.classmates.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>';
@@ -466,7 +497,7 @@ function renderSurvey(){
 }
 function qHTML(q,no){
   const a=S.ans,v=a[q.id]||'';
-  let tags=(q.lock?'<span class="tag lock">선생님만 봐요</span>':'')+(q.isNew?'<span class="tag">NEW</span>':'');
+  let tags=(q.lock?'<span class="tag lock">선생님만 봐요</span>':'');
   let h='<div class="q" id="q_'+q.id+'" data-q="'+q.id+'"><div class="qt"><span class="no">'+no+'</span>'+esc(q.q)+tags+'</div>';
   if(q.help)h+='<div class="help">'+esc(q.help)+'</div>';
   if(q.type==='text')h+='<textarea data-k="'+q.id+'" maxlength="400" placeholder="자유롭게 써 주세요">'+esc(v)+'</textarea>';
@@ -475,7 +506,7 @@ function qHTML(q,no){
   else if(q.type==='scale'){h+='<div class="scale">';for(let i=1;i<=10;i++)h+='<div class="opt'+(String(v)===String(i)?' on':'')+'" data-pick="'+q.id+'" data-val="'+i+'">'+i+'</div>';h+='</div><input class="sub2" type="text" data-k="'+q.id+'_why" maxlength="150" placeholder="'+esc(q.reason)+'" value="'+esc(a[q.id+'_why']||'')+'">'}
   else if(q.type==='goal'){h+='<input type="text" data-k="'+q.id+'" maxlength="80" placeholder="3월에 세운 나의 목표" value="'+esc(v)+'"><div class="opts sub2">';['다 이뤘다! 🥳','절반쯤 이뤘다 🙂','아직 못 이뤘다 😅'].forEach(o=>{h+='<div class="opt'+(a[q.id+'_lv']===o?' on':'')+'" data-pick="'+q.id+'_lv" data-val="'+esc(o)+'">'+esc(o)+'</div>'});h+='</div>'}
   else if(q.type==='choice'){h+='<div class="opts">';q.opts.forEach(o=>{h+='<div class="opt'+(v===o?' on':'')+'" data-pick="'+q.id+'" data-val="'+esc(o)+'">'+esc(o)+'</div>'});h+='</div>';if(q.other)h+='<input class="sub2 hidden" type="text" data-k="'+q.id+'_etc" maxlength="40" placeholder="직접 써 주세요" value="'+esc(a[q.id+'_etc']||'')+'">'}
-  else if(q.type==='avoid')h+='<div class="notice" style="font-size:16px;margin-bottom:10px">📌 이 질문은 <b>선생님만 참고용</b>으로 봐요. 친구에게 절대 알려지지 않아요.<br>📌 여기에 적는다고 해서 <b>반드시 다른 반으로 나뉜다는 보장은 없어요.</b><br>📌 이유가 구체적이지 않으면(예: "그냥", "싫어서", "별로") <b>참고하지 않고 무시해요.</b> 언제, 어떤 일이 있었는지 구체적으로 써 주세요.<br>📌 없으면 비워 두고 넘어가도 돼요.</div><div class="row"><input type="text" style="flex:0 0 220px" data-k="p_avoid" maxlength="20" placeholder="친구 이름 (반도 쓰면 좋아요)" value="'+esc(v)+'" autocomplete="off"></div><textarea class="sub2" data-k="p_avoid_why" maxlength="400" placeholder="구체적인 이유 (예: 언제, 어떤 말이나 행동 때문에 힘들었는지)">'+esc(a.p_avoid_why||'')+'</textarea>';
+  else if(q.type==='avoid')h+='<div class="notice" style="font-size:16px;margin-bottom:10px">📌 이 질문은 <b>선생님만 참고용</b>으로 봐요. 친구에게 절대 알려지지 않아요.<br>📌 여기에 적는다고 해서 <b>반드시 다른 반으로 나뉜다는 보장은 없어요.</b><br>📌 이유가 구체적이지 않으면(예: "그냥", "싫어서", "별로") <b>참고하지 않고 무시해요.</b> 언제, 어떤 일이 있었는지 구체적으로 써 주세요.<br>📌 친구가 한 욕을 그대로 쓰면 제출이 안 돼요. "ㅇㅇ(욕)"처럼 바꿔 써 주세요.<br>📌 없으면 비워 두고 넘어가도 돼요.</div><div class="row"><input type="text" style="flex:0 0 220px" data-k="p_avoid" maxlength="20" placeholder="친구 이름 (반도 쓰면 좋아요)" value="'+esc(v)+'" autocomplete="off"></div><textarea class="sub2" data-k="p_avoid_why" maxlength="400" placeholder="구체적인 이유 (예: 언제, 어떤 말이나 행동 때문에 힘들었는지)">'+esc(a.p_avoid_why||'')+'</textarea>';
   else if(q.type==='snack')h+='<div class="row"><input type="text" class="grow" data-k="r_snack1" maxlength="30" placeholder="간식 1 (예: 포카칩)" value="'+esc(a.r_snack1||'')+'"><input type="text" class="grow" data-k="r_snack2" maxlength="30" placeholder="간식 2 (선택)" value="'+esc(a.r_snack2||'')+'"></div>';
   else if(q.type==='pledge'){
     h+='<p style="margin:0 0 8px">아래 약속을 하나하나 읽고 체크해 주세요. <b>모든 약속을 지킨다고 서약하면 라면 파티를 합니다!</b></p><div class="pledge"><ul>';
@@ -487,7 +518,7 @@ function qHTML(q,no){
 function bindSurvey(){
   const body=$('svBody');
   body.querySelectorAll('[data-k]').forEach(el=>{
-    el.addEventListener('input',()=>{S.ans[el.dataset.k]=el.value;if(el.dataset.vote)checkVote(el);saveDraft()});
+    el.addEventListener('input',()=>{S.ans[el.dataset.k]=el.value;if(el.dataset.vote)checkVote(el);checkBad(el);saveDraft()});
     if(el.dataset.vote){el.addEventListener('blur',()=>checkVote(el));checkVote(el,true)}
   });
   body.querySelectorAll('[data-pick]').forEach(el=>{
@@ -500,6 +531,12 @@ function bindSurvey(){
   body.querySelectorAll('[data-pl]').forEach(el=>el.addEventListener('change',()=>{
     S.ans.r_pledge=[...body.querySelectorAll('[data-pl]')].filter(c=>c.checked).map(c=>c.dataset.pl).join(',');saveDraft();
   }));
+}
+function checkBad(el){
+  const box=el.closest('.q');if(!box)return;let w=box.querySelector('.badline');
+  const hit=[...box.querySelectorAll('[data-k]')].some(i=>badWord(i.value));
+  if(hit){if(!w){w=document.createElement('div');w.className='warnline badline';box.appendChild(w)}w.textContent='🚫 욕설이나 비속어가 있어요. 바르고 고운 말로 고쳐 주세요. (고치지 않으면 제출되지 않아요)'}
+  else if(w)w.remove();
 }
 function checkVote(el,quiet){
   const w=$('vw_'+el.dataset.k);if(!w)return;
@@ -523,7 +560,7 @@ function missing(){
     let bad=false;
     if(q.type==='text'||q.type==='choice')bad=blank(q.id);
     if(q.type==='choice'&&q.other&&/기타/.test(a[q.id]||'')&&blank(q.id+'_etc'))bad=true;
-    if(q.type==='two'||q.type==='vote')bad=blank(q.id)||blank(q.id+'_why');
+    if(q.type==='two'||q.type==='vote')bad=q.optional?(!blank(q.id)&&blank(q.id+'_why')):(blank(q.id)||blank(q.id+'_why'));
     if(q.type==='scale')bad=blank(q.id);
     if(q.type==='goal')bad=blank(q.id)||blank(q.id+'_lv');
     if(q.type==='snack')bad=blank('r_snack1');
@@ -540,6 +577,12 @@ function updateProg(){
 }
 async function submitSurvey(){
   document.querySelectorAll('.q.miss').forEach(e=>e.classList.remove('miss'));
+  const bad=badFields();
+  if(bad.length){
+    bad.forEach(id=>{const e=$('q_'+id);if(e){e.classList.add('miss');e.querySelectorAll('[data-k]').forEach(checkBad)}});
+    $('svMiss').textContent='🚫 욕설이나 비속어가 들어간 답이 '+bad.length+'개 있어요. 빨간 테두리 질문을 바른 말로 고쳐야 제출할 수 있어요.';
+    $('q_'+bad[0]).scrollIntoView({behavior:'smooth',block:'center'});return;
+  }
   const miss=missing();
   if(miss.length){
     miss.forEach(id=>{const e=$('q_'+id);if(e)e.classList.add('miss')});
@@ -548,6 +591,7 @@ async function submitSurvey(){
     $('q_'+miss[0]).scrollIntoView({behavior:'smooth',block:'center'});return;
   }
   $('svMiss').textContent='';
+  if(S.preview){toast('👀 미리보기라서 실제로 제출되지는 않아요. (검사는 모두 통과!)',4000);return}
   const b=$('submitBtn');b.disabled=true;b.innerHTML='<span class="spin"></span> 제출 중…';
   // 숨겨진 조건 질문의 답은 빼고 보내기
   const send={};Object.keys(S.ans).forEach(k=>{const base=k.replace(/_(why|etc|lv)$/,'');const q=ALLQ[base];if(q&&q.when&&!q.when(S.ans))return;send[k]=S.ans[k]});
@@ -572,6 +616,13 @@ async function teacherLogin(){
     enterTeacher();
   }catch(e){$('tLoginMsg').textContent='연결 오류: '+e.message}
 }
+async function previewStudent(){
+  await ensureData();
+  S.preview=true;S.id='10600';S.name='미리보기';S.classmates=((T.data&&T.data.roster)||[]).map(x=>x.name);S.ans={};
+  $('pvBar').classList.remove('hidden');openSurvey();
+  $('whoami').textContent='미리보기';
+}
+function endPreview(){S.preview=false;$('pvBar').classList.add('hidden');show('teacher')}
 function tapi(a,d){return api(a,Object.assign({token:T.token},d||{}))}
 function enterTeacher(){show('teacher');tab('st')}
 document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>tab(b.dataset.t));
@@ -738,7 +789,7 @@ const LIST_SRC={
 };
 const MSG_SRC={
   f_msg:{title:'친구들에게 하고 싶은 한마디',get:()=>textList('f_msg')},
-  t_advice:{title:'내년 후배들에게 전하는 조언',get:()=>textList('t_advice')},
+  t_advice:{title:'내년에 혜민쌤 반이 될 학생들에게',get:()=>textList('t_advice')},
   s_award:{title:'1년 동안 애쓴 나에게 주는 상',get:()=>answersOf().filter(a=>a.s_award).map(a=>a.s_award+' : '+(a.s_award_why||''))},
   s_past:{title:'1년 전 3월의 나에게',get:()=>textList('s_past')}
 };
@@ -761,7 +812,7 @@ function draftSlides(){
   S.push({type:'list',on:true,src:'order',title:'물 받는 순서는 이렇게 정했어요',items:orderT});
   S.push({type:'list',on:true,src:'r_plan',title:LIST_SRC.r_plan.title,items:[]});
   S.push({type:'section',on:true,title:'우리 반 1년 돌아보기',sub:'학급 마무리 설문 결과 발표'});
-  S.push({type:'stat',on:true,title:'우리 반 1년 성적표',avg:st.avg,n:st.n,goal:st.goal});
+  S.push({type:'stat',on:false,title:'우리 반 1년 성적표',avg:st.avg,n:st.n,goal:st.goal});
   ['fun','epi','good','exam','sorry','next'].forEach(k=>S.push({type:'list',on:!['exam','sorry'].includes(k),src:k,title:LIST_SRC[k].title,items:[]}));
   S.push({type:'messages',on:true,src:'s_award',title:MSG_SRC.s_award.title,items:[]});
   S.push({type:'section',on:true,title:'학급 마무리 설문',sub:'결과 발표 - 친구편'});
