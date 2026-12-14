@@ -1040,10 +1040,10 @@ async function loadPhotos(){
   const el=$('tp_ph');el.innerHTML='<div class="card"><span class="spin"></span> 불러오는 중…</div>';
   const r=await tapi('listPhotos');if(!r.ok){el.innerHTML='<div class="card">'+esc(r.msg)+'</div>';return}
   T.photos=r.photos;
-  let h='<div class="card"><h2>📸 추억 사진 올리기</h2><p class="small">사진은 <b>학교 구글 드라이브</b>에만 저장되고 링크 공유는 하지 않아요. 큰 사진은 자동으로 줄여서 올려요. (아이폰 HEIC 사진은 JPG로 바꿔서 올려 주세요)</p>'+
-    '<div class="row"><label class="btn"><input type="file" accept="image/*" multiple class="hidden" onchange="uploadPhotos(this.files)">➕ 사진 고르기</label><button class="btn sec" onclick="sortByDate()">📅 찍은 날짜순 정렬</button><button class="btn dark" onclick="savePhotoMeta()">💾 순서·설명 저장</button><button class="btn gold" onclick="playVideo(false)">🎬 영상 미리 보기</button><button class="btn sec" onclick="playVideo(true)">⏺ 영상 파일로 저장</button></div><div id="upProg" class="small" style="margin-top:8px"></div>'+
+  let h='<div class="card"><h2>📸 추억 사진 올리기</h2><p class="small">사진은 <b>학교 구글 드라이브</b>에만 저장되고 링크 공유는 하지 않아요. 큰 사진은 자동으로 줄여서 올려요.<br>📱 <b>아이폰 라이브 사진</b>: 사진(IMG_1234.JPG/HEIC)과 같은 이름의 영상(IMG_1234.MOV)을 함께 고르면 영상에서 움직이는 사진으로 나와요. 영상만 올려도 돼요. 아이폰에서 바로 올릴 때는 사진 앱 → 라이브 사진 → 공유 → <b>비디오로 저장</b> 한 뒤 그 영상을 고르세요.</p>'+
+    '<div class="row"><label class="btn"><input type="file" accept="image/*,video/*,.heic,.mov" multiple class="hidden" onchange="uploadPhotos(this.files)">➕ 사진·라이브 사진 고르기</label><button class="btn sec" onclick="sortByDate()">📅 찍은 날짜순 정렬</button><button class="btn dark" onclick="savePhotoMeta()">💾 순서·설명 저장</button><button class="btn gold" onclick="playVideo(false)">🎬 영상 미리 보기</button><button class="btn sec" onclick="playVideo(true)">⏺ 영상 파일로 저장</button></div><div id="upProg" class="small" style="margin-top:8px"></div>'+
     '<div class="row small" style="margin:10px 0"><label><input type="checkbox" '+(vopt().chapter?'checked':'')+' onchange="setVopt(\'chapter\',this.checked)"> 월별 챕터 화면 넣기 (예: Chapter 01 · 3월 처음 만난 봄)</label><label><input type="checkbox" '+(vopt().credits?'checked':'')+' onchange="setVopt(\'credits\',this.checked)"> 마지막에 반 친구 이름 엔딩 크레딧</label></div>'+'<p class="small muted">세로 사진 두 장이 이어지면 나란히, 가로 사진은 가끔 폴라로이드로 나와요. 사진 장수에 맞춰 길이가 자동으로 맞춰져요. · 사진 '+T.photos.length+'장 · 설명을 쓰면 영상에서 사진 아래에 글자로 나와요. (예: 3월 첫 만남)</p><div class="photogrid" id="pgrid">'+
-    T.photos.map((p,i)=>'<div class="ph"><img data-pid="'+esc(p.id)+'" alt=""><div class="small muted">'+(i+1)+'. '+esc(p.date||'')+'</div><input type="text" value="'+esc(p.caption)+'" placeholder="설명 (선택)" oninput="T.photos['+i+'].caption=this.value"><div class="row" style="margin-top:6px;gap:4px"><button class="btn sm sec" onclick="movePhoto('+i+',-1)">◀</button><button class="btn sm sec" onclick="movePhoto('+i+',1)">▶</button><button class="btn sm red" onclick="delPhoto(\''+esc(p.id)+'\')">삭제</button></div></div>').join('')+'</div></div>';
+    T.photos.map((p,i)=>'<div class="ph" style="position:relative"><img data-pid="'+esc(p.id)+'" alt="">'+(p.video?'<span class="badge b-blue" style="position:absolute;left:14px;top:14px">◉ LIVE</span>':'')+'<div class="small muted">'+(i+1)+'. '+esc(p.date||'')+'</div><input type="text" value="'+esc(p.caption)+'" placeholder="설명 (선택)" oninput="T.photos['+i+'].caption=this.value"><div class="row" style="margin-top:6px;gap:4px"><button class="btn sm sec" onclick="movePhoto('+i+',-1)">◀</button><button class="btn sm sec" onclick="movePhoto('+i+',1)">▶</button><button class="btn sm red" onclick="delPhoto(\''+esc(p.id)+'\')">삭제</button></div></div>').join('')+'</div></div>';
   h+='<div class="card"><h2>🎵 영상 음악</h2><p class="small">기본으로 이 사이트용으로 직접 만든 잔잔한 피아노 곡(저작권 걱정 없음)이 나와요. 다른 노래를 쓰고 싶으면 mp3를 올리세요.<br>현재 음악: <b>'+(r.musicName?esc(r.musicName):'기본 피아노 곡')+'</b></p><div class="row"><label class="btn sec"><input type="file" accept="audio/*" class="hidden" onchange="uploadMusic(this.files[0])">🎵 음악 파일 올리기</label>'+(r.musicName?'<button class="btn sm red" onclick="delMusic()">기본 곡으로 되돌리기</button>':'')+'</div></div>';
   el.innerHTML=h;
   thumbs();
@@ -1075,27 +1075,66 @@ async function shrink(file){
   return await blobB64(blob);
 }
 function blobB64(blob){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)})}
+// 브라우저에서 재생 가능한 영상인지 확인하고, 대표 장면(사진)을 뽑음
+function probeVideo(file){
+  return new Promise(res=>{
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
+    const url=URL.createObjectURL(file);let done=false;
+    const fin=r=>{if(done)return;done=true;URL.revokeObjectURL(url);res(r)};
+    const to=setTimeout(()=>fin(null),8000);
+    v.onerror=()=>{clearTimeout(to);fin(null)};
+    v.onloadeddata=()=>{
+      if(!v.videoWidth){clearTimeout(to);fin(null);return}
+      const t=Math.min(1,(v.duration||1)/2);
+      v.onseeked=()=>{clearTimeout(to);const sc=Math.min(1,1920/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>fin({dur:v.duration||3,poster:b}),'image/jpeg',0.86)};
+      try{v.currentTime=t}catch(e){v.onseeked()}
+    };
+    v.src=url;
+  });
+}
+function baseName(n){return String(n).replace(/\.[^.]+$/,'').toLowerCase()}
+function isVid(f){return /^video\//.test(f.type)||/\.(mov|mp4|m4v|webm)$/i.test(f.name)}
 async function uploadPhotos(files){
-  files=[...files];let ok=0,bad=[];
-  const base=T.photos.length;
-  for(let i=0;i<files.length;i++){
-    const f=files[i];$('upProg').innerHTML='<span class="spin"></span> 올리는 중 '+(i+1)+' / '+files.length+' : '+esc(f.name);
+  files=[...files];let ok=0,live=0,bad=[],novid=[];
+  // 같은 이름끼리 묶기: IMG_1234.HEIC + IMG_1234.MOV = 라이브 사진 하나
+  const groups={};files.forEach(f=>{const k=baseName(f.name);(groups[k]=groups[k]||{});if(isVid(f))groups[k].vid=f;else groups[k].img=f});
+  const list=Object.entries(groups);const base=T.photos.length;
+  for(let i=0;i<list.length;i++){
+    const [k,g]=list[i];const name=(g.img||g.vid).name;
+    $('upProg').innerHTML='<span class="spin"></span> 올리는 중 '+(i+1)+' / '+list.length+' : '+esc(name)+(g.vid?' (라이브)':'');
     try{
-      const buf=await f.arrayBuffer();
-      let date=exifDate(buf);if(!date){const d=new Date(f.lastModified);date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-      const data=await shrink(f);
-      const r=await tapi('uploadPhoto',{name:f.name,mime:'image/jpeg',data,date,order:base+i});
-      if(r.ok)ok++;else bad.push(f.name);
-    }catch(e){bad.push(f.name)}
+      let date='',data=null,videoId='';
+      const src=g.img||g.vid;
+      if(g.img){const buf=await g.img.arrayBuffer();date=exifDate(buf);try{data=await shrink(g.img)}catch(e){data=null}}
+      if(!date){const d=new Date(src.lastModified);date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+      if(g.vid){
+        if(g.vid.size>30*1024*1024){novid.push(g.vid.name+' (30MB 초과)')}
+        else{
+          const pv=await probeVideo(g.vid);
+          if(!pv){novid.push(g.vid.name)}
+          else{
+            if(!data&&pv.poster)data=await blobB64(pv.poster);   // HEIC 사진을 못 읽어도 영상에서 사진을 뽑음
+            const vr=await tapi('uploadVideo',{name:g.vid.name,mime:g.vid.type||'video/quicktime',data:await blobB64(g.vid)});
+            if(vr.ok)videoId=vr.id;else novid.push(g.vid.name);
+          }
+        }
+      }
+      if(!data){bad.push(name);continue}
+      const r=await tapi('uploadPhoto',{name,mime:'image/jpeg',data,date,order:base+i,videoId});
+      if(r.ok){ok++;if(videoId)live++}else bad.push(name);
+    }catch(e){bad.push(name)}
   }
-  toast(ok+'장 올렸어요'+(bad.length?' / 실패 '+bad.length+'장 (HEIC는 JPG로 바꿔 주세요)':''),5000);
+  let m=ok+'장 올렸어요'+(live?' (그중 움직이는 라이브 '+live+'장)':'');
+  if(bad.length)m+=' / 실패 '+bad.length+'장 (HEIC 사진은 JPG로 바꾸거나 같은 이름의 MOV와 함께 올려 주세요)';
+  if(novid.length)m+=' / 이 컴퓨터에서 재생이 안 되는 영상 '+novid.length+'개는 사진으로만 나와요';
+  toast(m,8000);
   loadPhotos();
 }
 function movePhoto(i,d){const a=T.photos,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];rerenderGrid()}
 function sortByDate(){T.photos.sort((a,b)=>String(a.date).localeCompare(String(b.date)));rerenderGrid();toast('날짜순으로 정렬했어요. [순서·설명 저장]을 눌러 주세요.')}
 function rerenderGrid(){T.photos.forEach((p,i)=>p.order=i);const ph=T.photos;loadPhotosLocal(ph)}
 function loadPhotosLocal(ph){
-  $('pgrid').innerHTML=ph.map((p,i)=>'<div class="ph"><img data-pid="'+esc(p.id)+'" alt=""><div class="small muted">'+(i+1)+'. '+esc(p.date||'')+'</div><input type="text" value="'+esc(p.caption)+'" placeholder="설명 (선택)" oninput="T.photos['+i+'].caption=this.value"><div class="row" style="margin-top:6px;gap:4px"><button class="btn sm sec" onclick="movePhoto('+i+',-1)">◀</button><button class="btn sm sec" onclick="movePhoto('+i+',1)">▶</button><button class="btn sm red" onclick="delPhoto(\''+esc(p.id)+'\')">삭제</button></div></div>').join('');
+  $('pgrid').innerHTML=ph.map((p,i)=>'<div class="ph" style="position:relative"><img data-pid="'+esc(p.id)+'" alt="">'+(p.video?'<span class="badge b-blue" style="position:absolute;left:14px;top:14px">◉ LIVE</span>':'')+'<div class="small muted">'+(i+1)+'. '+esc(p.date||'')+'</div><input type="text" value="'+esc(p.caption)+'" placeholder="설명 (선택)" oninput="T.photos['+i+'].caption=this.value"><div class="row" style="margin-top:6px;gap:4px"><button class="btn sm sec" onclick="movePhoto('+i+',-1)">◀</button><button class="btn sm sec" onclick="movePhoto('+i+',1)">▶</button><button class="btn sm red" onclick="delPhoto(\''+esc(p.id)+'\')">삭제</button></div></div>').join('');
   thumbs();
 }
 async function savePhotoMeta(){const r=await tapi('savePhotoMeta',{items:T.photos.map((p,i)=>({id:p.id,caption:p.caption,order:i}))});toast(r.ok?'저장했어요':r.msg)}
@@ -1369,6 +1408,14 @@ function sceneChapter(ctx,u,d,seg){
 }
 function sceneSingle(ctx,u,d,seg){
   const p=seg.a;ctx.drawImage(p.bg,0,0,VW,VH);const k=seg.k%4,e=ease(u);
+  if(p.v){ // 라이브 사진: 장면이 시작되면 처음부터 재생, 끝나면 마지막 장면에서 멈춤
+    if(!seg.playing){seg.playing=true;try{p.v.currentTime=0}catch(er){}p.v.play().catch(()=>{})}
+    const vw=p.v.videoWidth,vh=p.v.videoHeight,ar=vw/vh;ctx.save();ctx.filter='sepia(.15) saturate(1.06) contrast(1.05) brightness(1.03)';
+    if(ar>1.3){const zoom=1.03+.04*e,s2=Math.max(VW/vw,VH/vh)*zoom;ctx.drawImage(p.v,(VW-vw*s2)/2,(VH-vh*s2)/2,vw*s2,vh*s2)}
+    else{const h=(VH-2*BAR)*.94*(1+.03*e),w=h*ar;ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=50;ctx.drawImage(p.v,(VW-w)/2,(VH-h)/2,w,h)}
+    ctx.restore();
+    capLine(ctx,p.cap,p.date,Math.min(1,u*d/1.2,(1-u)*d/0.8));return;
+  }
   if(p.ar>1.3){const zoom=1.05+.09*(k%2?e:1-e);coverDraw(ctx,p.c,0,0,VW,VH,zoom,(k<2?-1:1)*(e-.5)*.5,(k%3?1:-1)*(e-.5)*.35)}
   else{const h=(VH-2*BAR)*.94*(1+.04*e),w=h*p.ar;ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=50;ctx.drawImage(p.c,(VW-w)/2,(VH-h)/2,w,h);ctx.restore()}
   capLine(ctx,p.cap,p.date,Math.min(1,u*d/1.2,(1-u)*d/0.8));
@@ -1421,7 +1468,8 @@ function buildTimeline(pics,mdur,names){
   const items=[];let i=0,k=0;
   while(i<pics.length){
     const p=pics[i],q=pics[i+1];
-    if(q&&p.ar<0.95&&q.ar<0.95&&p.month===q.month){items.push({type:'pair',a:p,b:q,k:k++,month:p.month});i+=2;continue}
+    if(p.v){items.push({type:'single',a:p,k:k++,month:p.month,live:true});i++;continue}
+    if(q&&!q.v&&p.ar<0.95&&q.ar<0.95&&p.month===q.month){items.push({type:'pair',a:p,b:q,k:k++,month:p.month});i+=2;continue}
     items.push({type:(p.ar>1.3&&k%4===2)?'polaroid':'single',a:p,k:k++,month:p.month});i++;
   }
   // 2) 월이 바뀔 때마다 챕터 카드
@@ -1432,7 +1480,7 @@ function buildTimeline(pics,mdur,names){
   const fixed=segs.filter(s=>s.d).reduce((a,s)=>a+s.d,0);
   const units=items.reduce((a,s)=>a+(s.type==='pair'?1.4:1),0);
   const per=Math.max(3.4,Math.min(7,(mdur-fixed)/Math.max(1,units)));
-  items.forEach(s=>s.d=per*(s.type==='pair'?1.4:1));
+  items.forEach(s=>s.d=s.live?Math.min(12,Math.max(per,s.a.vdur+1.4)):per*(s.type==='pair'?1.4:1));
   let t=0;segs.forEach(s=>{s.t0=t;t+=s.d});
   return {segs,total:t};
 }
@@ -1465,7 +1513,15 @@ async function playVideo(record,onEnd){
     load.innerHTML='<span class="spin"></span><br>추억 사진 불러오는 중 '+(i+1)+' / '+list.length;
     try{const url=await getPhotoURL(list[i].id);const im=new Image();im.src=url;await im.decode();
       const g=gradePhoto(im);const m=String(list[i].date||'').match(/\d{4}-(\d{2})/);
-      pics.push(Object.assign(g,{cap:list[i].caption||'',date:list[i].date||'',month:m?Number(m[1]):0}));}catch(e){}
+      const pic=Object.assign(g,{cap:list[i].caption||'',date:list[i].date||'',month:m?Number(m[1]):0});
+      if(list[i].video){try{
+        const vr=await tapi('getVideo',{id:list[i].video});
+        if(vr.ok){const bin=atob(vr.data),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);
+          const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(new Blob([u],{type:vr.mime}));
+          await new Promise(r=>{v.onloadeddata=r;v.onerror=r;setTimeout(r,8000)});
+          if(v.videoWidth){pic.v=v;pic.vdur=v.duration||3}}
+      }catch(e){}}
+      pics.push(pic);}catch(e){}
     if($('vid').classList.contains('hidden'))return;
   }
   let names=[];
@@ -1505,6 +1561,7 @@ async function playVideo(record,onEnd){
 function finishVideo(){
   V.run=false;
   if(V.audio){V.audio.pause();}
+  if(V.TL)V.TL.segs.forEach(sg=>{if(sg.a&&sg.a.v){try{sg.a.v.pause()}catch(e){}}sg.playing=false});
   if(V.rec&&V.rec.state!=='inactive'){V.rec.stop()}
   $('vid').classList.add('hidden');
   const cb=V.onEnd;V.onEnd=null;if(cb)cb();
