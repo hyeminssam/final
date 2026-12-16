@@ -958,7 +958,7 @@ async function aiSlide(s){
 function fillNoAIOne(s){
   if(s.type==='list'&&LIST_SRC[s.src])s.items=rawGroup(LIST_SRC[s.src].get());
   if(s.type==='messages')s.items=MSG_SRC[s.src].get().map(t=>({text:t,on:true}));
-  if(s.type==='award')s.groups.forEach(g=>g.people.forEach(p=>{p.reason=(p._r||[]).slice(0,2).join(', ')}));
+  if(s.type==='award')s.groups.forEach(g=>g.people.forEach(p=>{p.reason=[...new Set((p._r||[]).map(x=>x.trim()).filter(Boolean))].slice(0,8).join(' / ')}));
 }
 function fillNoAI(slides){slides.forEach(fillNoAIOne)}
 async function aiOne(i){
@@ -1039,11 +1039,11 @@ function cerMove(i,d){const a=T.cer.slides,j=i+d;if(j<0||j>=a.length)return;[a[i
 async function loadPhotos(){
   const el=$('tp_ph');el.innerHTML='<div class="card"><span class="spin"></span> 불러오는 중…</div>';
   const r=await tapi('listPhotos');if(!r.ok){el.innerHTML='<div class="card">'+esc(r.msg)+'</div>';return}
-  T.photos=r.photos;
+  T.photos=r.photos.map(p=>{const g=String(p.date||'').startsWith('?');return Object.assign(p,{date:String(p.date||'').replace(/^\?/,''),guess:g})});
   let h='<div class="card"><h2>📸 추억 사진 올리기</h2><p class="small">사진은 <b>학교 구글 드라이브</b>에만 저장되고 링크 공유는 하지 않아요. 큰 사진은 자동으로 줄여서 올려요.<br>📱 <b>아이폰 라이브 사진</b>: 사진(IMG_1234.JPG/HEIC)과 같은 이름의 영상(IMG_1234.MOV)을 함께 고르면 영상에서 움직이는 사진으로 나와요. 영상만 올려도 돼요. 아이폰에서 바로 올릴 때는 사진 앱 → 라이브 사진 → 공유 → <b>비디오로 저장</b> 한 뒤 그 영상을 고르세요.</p>'+
     '<div class="row"><label class="btn"><input type="file" accept="image/*,video/*,.heic,.mov" multiple class="hidden" onchange="uploadPhotos(this.files)">➕ 사진·라이브 사진 고르기</label><button class="btn sec" onclick="sortByDate()">📅 찍은 날짜순 정렬</button><button class="btn dark" onclick="savePhotoMeta()">💾 순서·설명 저장</button><button class="btn gold" onclick="playVideo(false)">🎬 영상 미리 보기</button><button class="btn sec" onclick="playVideo(true)">⏺ 영상 파일로 저장</button></div><div id="upProg" class="small" style="margin-top:8px"></div>'+
-    '<div class="row small" style="margin:10px 0"><label><input type="checkbox" '+(vopt().chapter?'checked':'')+' onchange="setVopt(\'chapter\',this.checked)"> 월별 챕터 화면 넣기 (예: Chapter 01 · 3월 처음 만난 봄)</label><label><input type="checkbox" '+(vopt().credits?'checked':'')+' onchange="setVopt(\'credits\',this.checked)"> 마지막에 반 친구 이름 엔딩 크레딧</label></div>'+'<p class="small muted">세로 사진 두 장이 이어지면 나란히, 가로 사진은 가끔 폴라로이드로 나와요. 사진 장수에 맞춰 길이가 자동으로 맞춰져요. · 사진 '+T.photos.length+'장 · 설명을 쓰면 영상에서 사진 아래에 글자로 나와요. (예: 3월 첫 만남)</p><div class="photogrid" id="pgrid">'+
-    T.photos.map((p,i)=>'<div class="ph" style="position:relative"><img data-pid="'+esc(p.id)+'" alt="">'+(p.video?'<span class="badge b-blue" style="position:absolute;left:14px;top:14px">◉ LIVE</span>':'')+'<div class="small muted">'+(i+1)+'. '+esc(p.date||'')+'</div><input type="text" value="'+esc(p.caption)+'" placeholder="설명 (선택)" oninput="T.photos['+i+'].caption=this.value"><div class="row" style="margin-top:6px;gap:4px"><button class="btn sm sec" onclick="movePhoto('+i+',-1)">◀</button><button class="btn sm sec" onclick="movePhoto('+i+',1)">▶</button><button class="btn sm red" onclick="delPhoto(\''+esc(p.id)+'\')">삭제</button></div></div>').join('')+'</div></div>';
+    '<div class="row small" style="margin:10px 0"><label><input type="checkbox" '+(vopt().chapter?'checked':'')+' onchange="setVopt(\'chapter\',this.checked)"> 월별 챕터 화면 넣기 (예: Chapter 01 · 3월 처음 만난 봄)</label><label><input type="checkbox" '+(vopt().credits?'checked':'')+' onchange="setVopt(\'credits\',this.checked)"> 마지막에 반 친구 이름 엔딩 크레딧</label></div>'+'<p class="small muted">📅 찍은 날짜는 사진 정보와 파일 이름에서 자동으로 찾아요. 못 찾은 사진은 주황색으로 표시되니 날짜를 직접 골라 주세요. 날짜를 고친 뒤 [📅 찍은 날짜순 정렬] → [💾 순서·설명 저장]. · 세로 사진 두 장이 이어지면 나란히, 가로 사진은 가끔 폴라로이드로 나와요. 사진 장수에 맞춰 길이가 자동으로 맞춰져요. · 사진 '+T.photos.length+'장 · 설명을 쓰면 영상에서 사진 아래에 글자로 나와요. (예: 3월 첫 만남)</p><div class="photogrid" id="pgrid">'+
+    T.photos.map(photoCell).join('')+'</div></div>';
   h+='<div class="card"><h2>🎵 영상 음악</h2><p class="small">기본으로 이 사이트용으로 직접 만든 잔잔한 피아노 곡(저작권 걱정 없음)이 나와요. 다른 노래를 쓰고 싶으면 mp3를 올리세요.<br>현재 음악: <b>'+(r.musicName?esc(r.musicName):'기본 피아노 곡')+'</b></p><div class="row"><label class="btn sec"><input type="file" accept="audio/*" class="hidden" onchange="uploadMusic(this.files[0])">🎵 음악 파일 올리기</label>'+(r.musicName?'<button class="btn sm red" onclick="delMusic()">기본 곡으로 되돌리기</button>':'')+'</div></div>';
   el.innerHTML=h;
   thumbs();
@@ -1061,10 +1061,28 @@ async function thumbs(){
   await Promise.all([worker(),worker(),worker()]);
 }
 function exifDate(buf){
-  const u=new Uint8Array(buf.slice(0,Math.min(buf.byteLength,262144)));let s='';
+  // 사진 정보(EXIF) 안의 날짜를 모두 찾아 가장 이른 것(=찍은 날짜)을 씀. 구글 포토가 '수정 날짜'를 다운로드 날짜로 바꿔도 찍은 날짜가 남아 있으면 그걸 씀
+  const u=new Uint8Array(buf.slice(0,Math.min(buf.byteLength,524288)));let s='';
   for(let i=0;i<u.length;i++){const c=u[i];s+=(c>=32&&c<127)?String.fromCharCode(c):'\u0001'}
-  const m=s.match(/(20\d\d):([01]\d):([0-3]\d) ([0-2]\d):([0-5]\d):([0-5]\d)/);
-  return m?(m[1]+'-'+m[2]+'-'+m[3]+' '+m[4]+':'+m[5]):'';
+  const all=[...s.matchAll(/(20\d\d)[:\-]([01]\d)[:\-]([0-3]\d)[ T]([0-2]\d):([0-5]\d):([0-5]\d)/g)].map(m=>m[1]+'-'+m[2]+'-'+m[3]+' '+m[4]+':'+m[5]).filter(okDate);
+  all.sort();return all[0]||'';
+}
+function okDate(d){const m=String(d).match(/^(20\d\d)-(\d\d)-(\d\d)/);if(!m)return false;const mo=+m[2],da=+m[3];return mo>=1&&mo<=12&&da>=1&&da<=31&&new Date(m[1]+'-'+m[2]+'-'+m[3])<=new Date(Date.now()+86400000)}
+function nameDate(n){
+  // PXL_20260315_..., IMG_20260315_..., 20260315_123456, KakaoTalk_20260315..., Screenshot_2026-03-15-...
+  const m=String(n).match(/(20\d\d)[-_.]?([01]\d)[-_.]?([0-3]\d)(?:[-_. ]?([0-2]\d)[-_.]?([0-5]\d))?/);
+  if(!m)return '';const d=m[1]+'-'+m[2]+'-'+m[3]+(m[4]?' '+m[4]+':'+m[5]:' 00:00');return okDate(d)?d:'';
+}
+function movDate(buf){
+  // 아이폰 영상(MOV/MP4)의 'mvhd' 안에 있는 촬영 시각(1904년부터 센 초)
+  const u=new Uint8Array(buf);const dv=new DataView(buf);
+  for(let i=4;i<u.length-24;i++){
+    if(u[i]===0x6d&&u[i+1]===0x76&&u[i+2]===0x68&&u[i+3]===0x64){
+      const ver=u[i+4];let sec=ver===1?Number(dv.getBigUint64(i+8)):dv.getUint32(i+8);
+      if(sec>0){const d=new Date((sec-2082844800)*1000);if(d.getFullYear()>=2000){const z=n=>String(n).padStart(2,'0');const r=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes());return okDate(r)?r:''}}
+    }
+  }
+  return '';
 }
 async function shrink(file){
   const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
@@ -1094,50 +1112,72 @@ function probeVideo(file){
 }
 function baseName(n){return String(n).replace(/\.[^.]+$/,'').toLowerCase()}
 function isVid(f){return /^video\//.test(f.type)||/\.(mov|mp4|m4v|webm)$/i.test(f.name)}
+async function tapiRetry(a,d){
+  for(let k=0;k<3;k++){try{const r=await tapi(a,d);if(r&&r.ok)return r;if(r&&r.msg&&/너무 커요|없는/.test(r.msg))return r}catch(e){}await new Promise(z=>setTimeout(z,1500*(k+1)))}
+  return {ok:false,msg:'서버 연결이 불안정해요'};
+}
 async function uploadPhotos(files){
-  files=[...files];let ok=0,live=0,bad=[],novid=[];
-  // 같은 이름끼리 묶기: IMG_1234.HEIC + IMG_1234.MOV = 라이브 사진 하나
-  const groups={};files.forEach(f=>{const k=baseName(f.name);(groups[k]=groups[k]||{});if(isVid(f))groups[k].vid=f;else groups[k].img=f});
-  const list=Object.entries(groups);const base=T.photos.length;
-  for(let i=0;i<list.length;i++){
-    const [k,g]=list[i];const name=(g.img||g.vid).name;
-    $('upProg').innerHTML='<span class="spin"></span> 올리는 중 '+(i+1)+' / '+list.length+' : '+esc(name)+(g.vid?' (라이브)':'');
+  files=[...files];
+  // 같은 이름의 사진+영상만 라이브로 묶고, 나머지는 한 장씩 따로
+  const imgs=files.filter(f=>!isVid(f)),vids=files.filter(isVid);
+  const items=[];const used=new Set();
+  imgs.forEach(f=>{const v=vids.find(x=>!used.has(x)&&baseName(x.name)===baseName(f.name));if(v)used.add(v);items.push({img:f,vid:v||null})});
+  vids.filter(v=>!used.has(v)).forEach(v=>items.push({img:null,vid:v}));
+  let ok=0,live=0,done=0;const bad=[],novid=[],guess=[];const base=T.photos.length;
+  const prog=()=>{$('upProg').innerHTML='<span class="spin"></span> 올리는 중 '+done+' / '+items.length+'장 (창을 닫지 마세요)'};
+  prog();
+  const work=async(g,idx)=>{
+    const name=(g.img||g.vid).name;
     try{
-      let date='',data=null,videoId='';
-      const src=g.img||g.vid;
+      let date='',data=null,videoId='',vbuf=null;
       if(g.img){const buf=await g.img.arrayBuffer();date=exifDate(buf);try{data=await shrink(g.img)}catch(e){data=null}}
-      if(!date){const d=new Date(src.lastModified);date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+      if(g.vid){vbuf=await g.vid.arrayBuffer();if(!date)date=movDate(vbuf)}
+      if(!date)date=nameDate(name);
+      let isGuess=false;
+      if(!date){const d=new Date((g.img||g.vid).lastModified);const z=n=>String(n).padStart(2,'0');date=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' 00:00';isGuess=true}
       if(g.vid){
-        if(g.vid.size>30*1024*1024){novid.push(g.vid.name+' (30MB 초과)')}
+        if(g.vid.size>30*1024*1024)novid.push(g.vid.name+' (30MB 초과)');
         else{
           const pv=await probeVideo(g.vid);
-          if(!pv){novid.push(g.vid.name)}
+          if(!pv)novid.push(g.vid.name);
           else{
-            if(!data&&pv.poster)data=await blobB64(pv.poster);   // HEIC 사진을 못 읽어도 영상에서 사진을 뽑음
-            const vr=await tapi('uploadVideo',{name:g.vid.name,mime:g.vid.type||'video/quicktime',data:await blobB64(g.vid)});
+            if(!data&&pv.poster)data=await blobB64(pv.poster);
+            const vr=await tapiRetry('uploadVideo',{name:g.vid.name,mime:g.vid.type||'video/quicktime',data:await blobB64(new Blob([vbuf]))});
             if(vr.ok)videoId=vr.id;else novid.push(g.vid.name);
           }
         }
       }
-      if(!data){bad.push(name);continue}
-      const r=await tapi('uploadPhoto',{name,mime:'image/jpeg',data,date,order:base+i,videoId});
-      if(r.ok){ok++;if(videoId)live++}else bad.push(name);
-    }catch(e){bad.push(name)}
-  }
-  let m=ok+'장 올렸어요'+(live?' (그중 움직이는 라이브 '+live+'장)':'');
-  if(bad.length)m+=' / 실패 '+bad.length+'장 (HEIC 사진은 JPG로 바꾸거나 같은 이름의 MOV와 함께 올려 주세요)';
-  if(novid.length)m+=' / 이 컴퓨터에서 재생이 안 되는 영상 '+novid.length+'개는 사진으로만 나와요';
-  toast(m,8000);
-  loadPhotos();
+      if(!data){bad.push(name+' (이 브라우저가 못 여는 형식: HEIC는 JPG로 바꿔 주세요)');return}
+      const r=await tapiRetry('uploadPhoto',{name,mime:'image/jpeg',data,date:(isGuess?'?':'')+date,order:base+idx,videoId});
+      if(r.ok){ok++;if(videoId)live++;if(isGuess)guess.push(name)}else bad.push(name+' ('+(r.msg||'올리기 실패')+')');
+    }catch(e){bad.push(name+' (오류)')}
+    finally{done++;prog()}
+  };
+  // 2장씩 동시에 올리기
+  let next=0;const runner=async()=>{while(next<items.length){const i=next++;await work(items[i],i)}};
+  await Promise.all([runner(),runner()]);
+  let m='✅ '+ok+'장 올렸어요'+(live?' (그중 움직이는 라이브 '+live+'장)':'');
+  if(guess.length)m+='<br>⚠ 찍은 날짜를 못 찾은 사진 '+guess.length+'장은 주황색으로 표시돼요. 날짜를 직접 골라 주세요.';
+  if(novid.length)m+='<br>🎞 이 컴퓨터에서 재생이 안 되는 영상 '+novid.length+'개는 사진으로만 나와요: '+esc(novid.join(', '));
+  if(bad.length)m+='<br>❌ 못 올린 사진 '+bad.length+'장: '+esc(bad.join(', '));
+  await loadPhotos();
+  $('upProg').innerHTML=m;
 }
 function movePhoto(i,d){const a=T.photos,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];rerenderGrid()}
 function sortByDate(){T.photos.sort((a,b)=>String(a.date).localeCompare(String(b.date)));rerenderGrid();toast('날짜순으로 정렬했어요. [순서·설명 저장]을 눌러 주세요.')}
 function rerenderGrid(){T.photos.forEach((p,i)=>p.order=i);const ph=T.photos;loadPhotosLocal(ph)}
+function photoCell(p,i){
+  const d=String(p.date||'').slice(0,10);
+  return '<div class="ph" style="position:relative"><img data-pid="'+esc(p.id)+'" alt="">'+(p.video?'<span class="badge b-blue" style="position:absolute;left:14px;top:14px">◉ LIVE</span>':'')+
+    '<div class="row small" style="gap:4px;margin-top:4px"><b>'+(i+1)+'.</b><input type="date" value="'+esc(d)+'" style="font-size:14px;padding:4px 6px;flex:1;min-width:0'+(p.guess?';border-color:#e0a03a;background:#fff8e8':'')+'" title="찍은 날짜" onchange="T.photos['+i+'].date=this.value;T.photos['+i+'].guess=false;this.style.background=\'\'"></div>'+
+    (p.guess?'<div class="small" style="color:#b26b00">⚠ 날짜를 못 찾음, 확인해 주세요</div>':'')+
+    '<input type="text" value="'+esc(p.caption)+'" placeholder="설명 (선택)" oninput="T.photos['+i+'].caption=this.value"><div class="row" style="margin-top:6px;gap:4px"><button class="btn sm sec" onclick="movePhoto('+i+',-1)">◀</button><button class="btn sm sec" onclick="movePhoto('+i+',1)">▶</button><button class="btn sm red" onclick="delPhoto(\''+esc(p.id)+'\')">삭제</button></div></div>';
+}
 function loadPhotosLocal(ph){
-  $('pgrid').innerHTML=ph.map((p,i)=>'<div class="ph" style="position:relative"><img data-pid="'+esc(p.id)+'" alt="">'+(p.video?'<span class="badge b-blue" style="position:absolute;left:14px;top:14px">◉ LIVE</span>':'')+'<div class="small muted">'+(i+1)+'. '+esc(p.date||'')+'</div><input type="text" value="'+esc(p.caption)+'" placeholder="설명 (선택)" oninput="T.photos['+i+'].caption=this.value"><div class="row" style="margin-top:6px;gap:4px"><button class="btn sm sec" onclick="movePhoto('+i+',-1)">◀</button><button class="btn sm sec" onclick="movePhoto('+i+',1)">▶</button><button class="btn sm red" onclick="delPhoto(\''+esc(p.id)+'\')">삭제</button></div></div>').join('');
+  $('pgrid').innerHTML=ph.map(photoCell).join('');
   thumbs();
 }
-async function savePhotoMeta(){const r=await tapi('savePhotoMeta',{items:T.photos.map((p,i)=>({id:p.id,caption:p.caption,order:i}))});toast(r.ok?'저장했어요':r.msg)}
+async function savePhotoMeta(){const r=await tapi('savePhotoMeta',{items:T.photos.map((p,i)=>({id:p.id,caption:p.caption,order:i,date:(p.guess?'?':'')+(p.date||'')}))});toast(r.ok?'저장했어요':r.msg)}
 async function delPhoto(id){if(!confirm('이 사진을 지울까요? (드라이브 휴지통으로 가요)'))return;const r=await tapi('deletePhoto',{id});toast(r.ok?'지웠어요':r.msg);loadPhotos()}
 async function uploadMusic(f){if(!f)return;if(f.size>20*1024*1024){toast('20MB 이하 파일만 돼요');return}toast('음악 올리는 중…',6000);const data=await blobB64(f);const r=await tapi('uploadMusic',{name:f.name,data});toast(r.ok?'음악을 바꿨어요':r.msg);MUSIC_URL=null;loadPhotos()}
 async function delMusic(){await tapi('deleteMusic');MUSIC_URL=null;loadPhotos()}
@@ -1506,7 +1546,7 @@ async function playVideo(record,onEnd){
   try{await Promise.all(['800 60px "Nanum Myeongjo"','400 40px "Gowun Batang"','600 40px "Cinzel Variable"','60px "Great Vibes"','60px "Nanum Pen Script"'].map(f=>document.fonts.load(f,'가나다Ab')))}catch(e){}
   buildFX();
   let list=T.photos;
-  if(!list||!list.length){const r=await tapi('listPhotos');list=T.photos=r.ok?r.photos:[]}
+  if(!list||!list.length){const r=await tapi('listPhotos');list=T.photos=r.ok?r.photos.map(p=>Object.assign(p,{date:String(p.date||'').replace(/^\?/,'')})):[]}
   if(!list.length){load.textContent='올린 사진이 없어요. ⑥ 추억 사진·음악에서 사진을 올려 주세요.';return}
   const pics=[];
   for(let i=0;i<list.length;i++){
